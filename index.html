@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>NARUTO & BORUTO: ULTIMATE SHINOBI SAGA</title>
+<style>
+  :root {
+    --gold: #ffcc33;
+    --orange: #ff6a00;
+    --blue: #00d2ff;
+    --purple: #9d4edd;
+    --red: #ff2a4b;
+    --bg-dark: #090b14;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-dark);
+    font-family: 'Segoe UI', Impact, system-ui, sans-serif;
+    color: #fff;
+  }
+  #game-wrapper {
+    position: relative; width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, #1b2238 0%, #05070e 100%);
+  }
+  canvas {
+    width: 100%; height: 100%; max-width: 1280px; max-height: 720px;
+    aspect-ratio: 16 / 9;
+    background: #000; display: block;
+    box-shadow: 0 0 40px rgba(0,0,0,0.85);
+  }
+  .screen {
+    position: absolute; inset: 0; z-index: 20;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(6, 9, 18, 0.94);
+    padding: 16px; overflow-y: auto;
+  }
+  .screen.active { display: flex; }
+
+  /* MAIN MENU */
+  #main-menu {
+    background: linear-gradient(105deg, #ff6a00 0%, #ffb703 28%, #0a0d18 49%, #0a0d18 51%, #3a0ca3 72%, #00b4d8 100%);
+    padding: 0;
+  }
+  .menu-overlay {
+    width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.78) 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .title-logo {
+    text-align: center; margin-bottom: 18px;
+    text-shadow: 0 6px 20px rgba(0,0,0,0.9), 0 0 25px rgba(255,140,0,0.7);
+  }
+  .title-logo h1 {
+    font-size: clamp(26px, 4.5vw, 56px); letter-spacing: 2px; font-weight: 900;
+    background: linear-gradient(90deg, #ffe066, #ff6a00, #fff, #00e5ff, #c77dff);
+    -webkit-background-clip: text; color: transparent;
+  }
+  .title-logo p {
+    font-size: clamp(12px, 1.8vw, 20px); letter-spacing: 5px;
+    color: #fff; font-weight: 700; margin-top: 4px;
+  }
+  .menu-buttons {
+    display: flex; flex-direction: column; gap: 10px; width: min(320px, 85%);
+  }
+  .btn {
+    padding: 12px 18px; border: 2px solid rgba(255,255,255,0.35);
+    border-radius: 10px; font-size: 16px; font-weight: 800; letter-spacing: 1px;
+    color: #fff; cursor: pointer; text-transform: uppercase;
+    background: linear-gradient(135deg, rgba(25,30,48,0.95), rgba(15,18,30,0.95));
+    transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+  }
+  .btn:hover, .btn:active {
+    transform: scale(1.04); border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(255, 204, 51, 0.55);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #ff6a00, #ee0979);
+    border-color: #ffd166;
+  }
+  .btn-blue {
+    background: linear-gradient(135deg, #0077b6, #7209b7);
+    border-color: #90e0ef;
+  }
+  .btn-sm { padding: 8px 14px; font-size: 13px; }
+
+  /* GRIDS */
+  .screen-title {
+    font-size: clamp(20px, 3vw, 34px); margin-bottom: 12px; color: var(--gold);
+    text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 3px 12px #000;
+  }
+  .grid {
+    display: grid; gap: 12px; width: min(1050px, 96%);
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    margin-bottom: 16px; max-height: 62vh; overflow-y: auto; padding: 6px;
+  }
+  .card {
+    background: rgba(20, 26, 44, 0.92); border: 2px solid #3a476a;
+    border-radius: 12px; padding: 10px; text-align: center; cursor: pointer;
+    transition: 0.15s; position: relative;
+  }
+  .card:hover { transform: translateY(-3px); border-color: var(--blue); }
+  .card.selected { border-color: var(--gold); box-shadow: 0 0 18px rgba(255,204,51,0.7); background: rgba(45,35,20,0.95); }
+  .card.locked { opacity: 0.45; filter: grayscale(1); cursor: not-allowed; }
+  .card h4 { font-size: 13px; margin-top: 6px; color: #fff; }
+  .card p { font-size: 11px; color: #aab4cc; margin-top: 3px; }
+  .card .badge {
+    position: absolute; top: 6px; right: 6px; font-size: 10px; font-weight: 800;
+    padding: 2px 6px; border-radius: 6px; background: #ff6a00; color: #fff;
+  }
+  .card .badge.god { background: linear-gradient(90deg, #9d4edd, #00d2ff); }
+  .portrait {
+    width: 72px; height: 72px; margin: 0 auto; border-radius: 50%;
+    border: 3px solid #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 900; box-shadow: inset 0 0 15px rgba(0,0,0,0.6);
+  }
+  .row-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  /* SETTINGS */
+  .settings-box {
+    width: min(440px, 92%); background: rgba(18, 22, 38, 0.96);
+    border: 2px solid #415175; border-radius: 14px; padding: 20px;
+    display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px;
+  }
+  .setting-row { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; }
+
+  /* HUD */
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+    display: none; padding: 10px 16px; pointer-events: none;
+  }
+  #hud.active { display: block; }
+  .hud-top {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    max-width: 1240px; margin: 0 auto;
+  }
+  .fighter-hud { width: 42%; }
+  .fighter-name {
+    font-size: clamp(11px, 1.5vw, 16px); font-weight: 900;
+    text-shadow: 0 2px 6px #000; display: flex; justify-content: space-between;
+  }
+  .bar-bg {
+    width: 100%; height: 18px; background: rgba(0,0,0,0.75);
+    border: 2px solid #fff; border-radius: 6px; overflow: hidden; margin-top: 3px;
+  }
+  .bar-fill { height: 100%; transition: width 0.1s linear; }
+  .hp-p1 { background: linear-gradient(90deg, #ff6a00, #ffd166); }
+  .hp-p2 { background: linear-gradient(90deg, #ff2a4b, #9d4edd); float: right; }
+  .chakra-bg { height: 10px; margin-top: 4px; border-width: 1px; border-color: #90e0ef; }
+  .chakra-fill { background: linear-gradient(90deg, #0077b6, #00f5d4); }
+  .timer-box {
+    min-width: 58px; text-align: center; background: rgba(0,0,0,0.7);
+    border: 2px solid var(--gold); border-radius: 10px; padding: 4px 8px;
+    font-size: clamp(16px, 2.2vw, 24px); font-weight: 900; color: var(--gold);
+  }
+  .level-banner {
+    text-align: center; font-size: 12px; font-weight: 800; color: #ffe066;
+    text-shadow: 0 2px 6px #000; margin-top: 4px; letter-spacing: 1px;
+  }
+  #pause-btn {
+    position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+    pointer-events: auto; z-index: 12; font-size: 11px; padding: 4px 10px;
+  }
+
+  /* MOBILE CONTROLS */
+  #controls {
+    position: absolute; bottom: 10px; left: 10px; right: 10px; z-index: 15;
+    display: none; justify-content: space-between; align-items: flex-end; pointer-events: none;
+  }
+  #controls.active { display: flex; }
+  .ctrl-group { display: flex; gap: 8px; flex-wrap: wrap; pointer-events: auto; }
+  .ctrl-btn {
+    width: 54px; height: 54px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.65); background: rgba(15, 20, 36, 0.72);
+    color: #fff; font-weight: 900; font-size: 12px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6); touch-action: manipulation;
+  }
+  .ctrl-btn:active { transform: scale(0.9); background: rgba(255,106,0,0.85); }
+  .ctrl-btn.ult { background: linear-gradient(135deg, #ff2a4b, #ff6a00); border-color: var(--gold); width: 62px; height: 62px; }
+  .ctrl-btn.jutsu { background: linear-gradient(135deg, #0077b6, #00d2ff); }
+  .ctrl-btn.trans { background: linear-gradient(135deg, #7209b7, #c77dff); }
+
+  /* CUT-IN / BANNER */
+  #banner {
+    position: absolute; top: 36%; left: 0; right: 0; z-index: 18;
+    text-align: center; pointer-events: none; display: none;
+    background: linear-gradient(90deg, transparent, rgba(0,0,0,0.82) 25%, rgba(0,0,0,0.82) 75%, transparent);
+    padding: 16px; border-top: 3px solid var(--gold); border-bottom: 3px solid var(--gold);
+  }
+  #banner h2 {
+    font-size: clamp(22px, 4vw, 44px); font-weight: 900; color: var(--gold);
+    text-shadow: 0 0 18px #ff6a00; letter-spacing: 2px;
+  }
+  #banner p { font-size: 16px; color: #fff; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div id="game-wrapper">
+  <canvas id="canvas" width="1280" height="720"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="fighter-hud">
+        <div class="fighter-name"><span id="p1-name">NARUTO</span><span id="p1-hp-txt">100%</span></div>
+        <div class="bar-bg"><div id="p1-hp" class="bar-fill hp-p1" style="width:100%"></div></div>
+        <div class="bar-bg chakra-bg"><div id="p1-chakra" class="bar-fill chakra-fill" style="width:50%"></div></div>
+      </div>
+      <div class="timer-box" id="timer">99</div>
+      <div class="fighter-hud" style="text-align:right">
+        <div class="fighter-name"><span id="p2-hp-txt">100%</span><span id="p2-name">SASUKE</span></div>
+        <div class="bar-bg"><div id="p2-hp" class="bar-fill hp-p2" style="width:100%"></div></div>
+        <div class="bar-bg chakra-bg"><div id="p2-chakra" class="bar-fill chakra-fill" style="width:50%; float:right;"></div></div>
+      </div>
+    </div>
+    <div class="level-banner" id="hud-level">LEVEL 1 — FINAL VALLEY</div>
+    <button id="pause-btn" class="btn btn-sm" onclick="exitToMenu()">MENU</button>
+  </div>
+
+  <!-- CINEMATIC BANNER -->
+  <div id="banner"><h2 id="banner-title">FIGHT!</h2><p id="banner-sub"></p></div>
+
+  <!-- MOBILE / ON-SCREEN CONTROLS -->
+  <div id="controls">
+    <div class="ctrl-group">
+      <button class="ctrl-btn" onpointerdown="keys.left=true" onpointerup="keys.left=false" onpointerleave="keys.left=false">◀</button>
+      <button class="ctrl-btn" onpointerdown="keys.right=true" onpointerup="keys.right=false" onpointerleave="keys.right=false">▶</button>
+      <button class="ctrl-btn" onpointerdown="playerAction('jump')">JUMP</button>
+      <button class="ctrl-btn" onpointerdown="keys.guard=true" onpointerup="keys.guard=false" onpointerleave="keys.guard=false">BLK</button>
+    </div>
+    <div class="ctrl-group" style="max-width: 260px; justify-content:flex-end;">
+      <button class="ctrl-btn" onpointerdown="playerAction('punch')">PNCH</button>
+      <button class="ctrl-btn" onpointerdown="playerAction('kick')">KICK</button>
+      <button class="ctrl-btn" onpointerdown="keys.charge=true" onpointerup="keys.charge=false" onpointerleave="keys.charge=false">CHKR</button>
+      <button class="ctrl-btn jutsu" onpointerdown="playerAction('jutsu')">JTSU</button>
+      <button class="ctrl-btn trans" onpointerdown="playerAction('transform')">TRNS</button>
+      <button class="ctrl-btn ult" onpointerdown="playerAction('ultimate')">ULT</button>
+    </div>
+  </div>
+
+  <!-- MAIN MENU -->
+  <div id="main-menu" class="screen active">
+    <div class="menu-overlay">
+      <div class="title-logo">
+        <h1>NARUTO & BORUTO</h1>
+        <p>ULTIMATE SHINOBI SAGA</p>
+      </div>
+      <div class="menu-buttons">
+        <button class="btn btn-primary" onclick="startNewGame()">New Game</button>
+        <button class="btn" onclick="continueGame()">Continue</button>
+        <button class="btn btn-blue" onclick="showScreen('chapter-screen')">Chapter Selection</button>
+        <button class="btn" onclick="showScreen('char-screen')">Character Selection</button>
+        <button class="btn" onclick="showScreen('settings-screen')">Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARACTER SELECTION -->
+  <div id="char-screen" class="screen">
+    <h2 class="screen-title">Character Selection</h2>
+    <div id="char-grid" class="grid"></div>
+    <div class="row-actions">
+      <button class="btn" onclick="showScreen('main-menu')">Back</button>
+      <button class="btn btn-primary" onclick="confirmCharAndPlay()">Start Selected Level</button>
+    </div>
+  </div>
+
+  <!-- CHAPTER / LEVEL SELECTION -->
+  <div id="chapter-screen" class="screen">
+    <h2 class="screen-title">Chapter & Level Selection</h2>
+    <div id="level-grid" class="grid"></div>
+    <div class="row-actions">
+      <button class="btn" onclick="showScreen('main-menu')">Back</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="settings-screen" class="screen">
+    <h2 class="screen-title">Settings</h2>
+    <div class="settings-box">
+      <div class="setting-row"><span>Sound Effects</span><input type="checkbox" id="opt-sfx" checked /></div>
+      <div class="setting-row"><span>Difficulty</span>
+        <select id="opt-diff" class="btn btn-sm">
+          <option value="0.8">Genin (Easy)</option>
+          <option value="1" selected>Jonin (Normal)</option>
+          <option value="1.3">Kage (Hard)</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Sandbox: Unlock All (Incl. Ch.2 & Shibai)</span><input type="checkbox" id="opt-sandbox" onchange="toggleSandbox(this.checked)" /></div>
+      <button class="btn btn-sm" onclick="resetProgress()" style="background:#5a1829;">Reset Save Progress</button>
+    </div>
+    <button class="btn" onclick="showScreen('main-menu')">Back</button>
+  </div>
+
+  <!-- END / VICTORY SCREEN -->
+  <div id="result-screen" class="screen">
+    <h2 class="screen-title" id="res-title">VICTORY!</h2>
+    <p id="res-sub" style="font-size:18px; margin-bottom:20px; text-align:center; max-width:600px;"></p>
+    <div class="row-actions">
+      <button class="btn btn-primary" id="res-next-btn" onclick="nextLevel()">Next Level</button>
+      <button class="btn" onclick="showScreen('char-screen')">Characters</button>
+      <button class="btn" onclick="showScreen('main-menu')">Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== DATA: HEROES & 14 LEVELS ===================== */
+const HEROES = [
+  { id: 'naruto', name: 'Naruto Uzumaki', title: 'Nine-Tails / Six Paths', color: '#ff6a00', accent: '#ffd166', jutsu: 'Rasengan', ult: 'Baryon Rasengan', lockedBy: null, tag: 'CH.1' },
+  { id: 'boruto', name: 'Boruto Uzumaki', title: 'Two Blue Vortex', color: '#0077b6', accent: '#00f5d4', jutsu: 'Rasengan Uzuhiko', ult: 'Karma Vortex Strike', lockedBy: 'ch2', tag: 'CH.2' },
+  { id: 'jiraiya', name: 'Jiraiya Sensei', title: 'Toad Sage of Mount Myoboku', color: '#c1121f', accent: '#ffd166', jutsu: 'Fire Style: Flame Bomb', ult: 'Massive Sage Rasengan', lockedBy: null, tag: 'BONUS' },
+  { id: 'kakashi', name: 'Kakashi Hatake', title: 'Copy Ninja (Sharingan)', color: '#4361ee', accent: '#e0fbfc', jutsu: 'Raikiri Lightning Blade', ult: 'Kamui Lightning Cutter', lockedBy: null, tag: 'BONUS' },
+  { id: 'himawari', name: 'Himawari Uzumaki', title: 'Kurama Inheritor', color: '#ff006e', accent: '#ffbe0b', jutsu: 'Gentle Fist: Lock On', ult: 'Twin Kurama Strike', lockedBy: null, tag: 'BONUS' },
+  { id: 'minato', name: 'Minato Namikaze', title: 'Yellow Flash of the Leaf', color: '#ffd166', accent: '#00d2ff', jutsu: 'Flying Raijin Slash', ult: 'Flash Rasengan Combo', lockedBy: null, tag: 'BONUS' },
+  { id: 'shibai', name: 'Shibai Otsutsuki', title: 'God of Otsutsuki', color: '#9d4edd', accent: '#00f5d4', jutsu: 'Omnipotence Wave', ult: 'Divine Ascension', lockedBy: 'shibai', tag: 'GOD' }
+];
+
+const LEVELS = [
+  { id: 1, ch: 1, name: 'Final Valley', hero: 'naruto', boss: 'Sasuke (Cursed Mark)', bossColor: '#4a4e69', bossAccent: '#c77dff', bg: ['#1f2937','#4b5563','#38bdf8'], ult: 'Chidori Lament' },
+  { id: 2, ch: 1, name: 'Adult Ninja Battle', hero: 'naruto', boss: 'Adult Sasuke', bossColor: '#22223b', bossAccent: '#00b4d8', bg: ['#2b2d42','#5c677d','#64dfdf'], ult: 'Sword Lightning Combo' },
+  { id: 3, ch: 1, name: 'Kurama Chakra Mode', hero: 'naruto', boss: 'Sharingan Sasuke', bossColor: '#3a0ca3', bossAccent: '#ff0054', bg: ['#1b4332','#40916c','#d8f3dc'], ult: 'Sharingan Counter' },
+  { id: 4, ch: 1, name: 'Fourth Great Ninja War', hero: 'naruto', boss: 'Juubidara', bossColor: '#d8e2dc', bossAccent: '#9d4edd', bg: ['#3c096c','#7b2cbf','#ff9e00'], ult: 'Ten-Tails Cataclysm' },
+  { id: 5, ch: 1, name: 'Kaguya Dimension', hero: 'naruto', boss: 'Kaguya Otsutsuki', bossColor: '#edf2f4', bossAccent: '#8ecae6', bg: ['#03045e','#0077b6','#90e0ef'], ult: 'All-Killing Ash Bones' },
+  { id: 6, ch: 1, name: 'Kinshiki Otsutsuki', hero: 'naruto', boss: 'Kinshiki Otsutsuki', bossColor: '#6c757d', bossAccent: '#ff595e', bg: ['#370617','#9d0208','#f48c06'], ult: 'Red Chakra Cleave' },
+  { id: 7, ch: 1, name: 'Urashiki Otsutsuki', hero: 'naruto', boss: 'Urashiki Otsutsuki', bossColor: '#48cae4', bossAccent: '#f72585', bg: ['#240046','#5a189a','#00f5d4'], ult: 'Chakra Fishing Rod' },
+  { id: 8, ch: 1, name: 'Momoshiki Otsutsuki', hero: 'naruto', boss: 'Momoshiki Otsutsuki', bossColor: '#f8f9fa', bossAccent: '#ff006e', bg: ['#3a0ca3','#f72585','#ffbe0b'], ult: 'Super Chakra Sphere' },
+  { id: 9, ch: 1, name: 'Final Otsutsuki Battle', hero: 'naruto', boss: 'Isshiki Otsutsuki', bossColor: '#f1faee', bossAccent: '#e63946', bg: ['#14213d','#e63946','#fca311'], ult: 'Daikokuten Rods' },
+  { id: 10, ch: 2, name: 'Boruto vs Code', hero: 'boruto', boss: 'Code (Claw Marks)', bossColor: '#6d6875', bossAccent: '#ff0054', bg: ['#10002b','#3c096c','#e0aaff'], ult: 'White Karma Claw' },
+  { id: 11, ch: 2, name: 'Boruto vs Hidari', hero: 'boruto', boss: 'Hidari (Shinju)', bossColor: '#2b2d42', bossAccent: '#00d2ff', bg: ['#0b132b','#1c2541','#5bc0be'], ult: 'Shinju Chidori' },
+  { id: 12, ch: 2, name: 'Boruto vs Jura', hero: 'boruto', boss: 'Jura (Shinju Leader)', bossColor: '#3d405b', bossAccent: '#f2cc8f', bg: ['#283618','#606c38','#dda15e'], ult: 'Ten-Tails Core Beam' },
+  { id: 13, ch: 2, name: 'Final Boruto Battle', hero: 'boruto', boss: 'Kawaki (Karma)', bossColor: '#1a1a2e', bossAccent: '#00b4d8', bg: ['#161a1d','#660708','#ba181b'], ult: 'Karma Annihilation' },
+  { id: 14, ch: 3, name: 'God of Otsutsuki', hero: 'naruto', boss: 'Shibai Otsutsuki', bossColor: '#e0e1dd', bossAccent: '#00f5d4', bg: ['#03001c','#301e67','#5b8fb9'], ult: 'Cosmic Omnipotence' }
+];
+
+/* ===================== SAVE STATE ===================== */
+let save = JSON.parse(localStorage.getItem('shinobi_saga_save') || 'null') || {
+  unlockedLevel: 1, selectedHero: 'naruto', ch2Unlocked: false, shibaiUnlocked: false, sandbox: false
+};
+function persist() { localStorage.setItem('shinobi_saga_save', JSON.stringify(save)); }
+
+let currentLevelIdx = 0;
+let gameActive = false;
+let timerVal = 99;
+let timerAcc = 0;
+const keys = { left: false, right: false, guard: false, charge: false };
+
+/* ===================== AUDIO (WEB AUDIO API) ===================== */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function sfx(freq, dur = 0.12, type = 'sawtooth', vol = 0.08) {
+  if (!document.getElementById('opt-sfx').checked) return;
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(freq * 0.4, audioCtx.currentTime + dur);
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+/* ===================== UI NAVIGATION ===================== */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  if (id) document.getElementById(id).classList.add('active');
+  if (id === 'char-screen') renderChars();
+  if (id === 'level-screen' || id === 'chapter-screen') renderLevels();
+  const inBattle = !id;
+  document.getElementById('hud').classList.toggle('active', inBattle);
+  document.getElementById('controls').classList.toggle('active', inBattle);
+}
+
+function renderChars() {
+  const grid = document.getElementById('char-grid');
+  grid.innerHTML = '';
+  HEROES.forEach(h => {
+    const locked = !save.sandbox && ((h.lockedBy === 'ch2' && !save.ch2Unlocked) || (h.lockedBy === 'shibai' && !save.shibaiUnlocked));
+    const el = document.createElement('div');
+    el.className = 'card' + (save.selectedHero === h.id ? ' selected' : '') + (locked ? ' locked' : '');
+    el.innerHTML = `
+      <span class="badge ${h.tag==='GOD'?'god':''}">${h.tag}</span>
+      <div class="portrait" style="background:linear-gradient(135deg,${h.color},${h.accent})">${h.name[0]}</div>
+      <h4>${h.name}</h4>
+      <p>${locked ? 'Locked' : h.title}</p>
+    `;
+    if (!locked) el.onclick = () => { save.selectedHero = h.id; persist(); renderChars(); sfx(520, 0.08, 'triangle'); };
+    grid.appendChild(el);
+  });
+}
+
+function renderLevels() {
+  const grid = document.getElementById('level-grid');
+  grid.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const unlocked = save.sandbox || (lv.id <= save.unlockedLevel && (lv.ch !== 2 || save.ch2Unlocked) && (lv.id !== 14 || save.ch2Unlocked));
+    const el = document.createElement('div');
+    el.className = 'card' + (!unlocked ? ' locked' : '');
+    el.innerHTML = `
+      <span class="badge ${lv.id===14?'god':''}">${lv.id===14?'SECRET':'LV.'+lv.id}</span>
+      <div class="portrait" style="background:linear-gradient(135deg,${lv.bossColor},${lv.bossAccent})">${lv.boss[0]}</div>
+      <h4>${lv.name}</h4>
+      <p>vs ${lv.boss}</p>
+    `;
+    if (unlocked) el.onclick = () => { currentLevelIdx = i; showScreen('char-screen'); };
+    grid.appendChild(el);
+  });
+}
+
+function toggleSandbox(on) { save.sandbox = on; persist(); }
+function startNewGame() { currentLevelIdx = 0; showScreen('char-screen'); }
+function continueGame() { currentLevelIdx = Math.min(save.unlockedLevel - 1, LEVELS.length - 1); startBattle(currentLevelIdx); }
+function confirmCharAndPlay() { startBattle(currentLevelIdx); }
+function exitToMenu() { gameActive = false; showScreen('main-menu'); }
+function resetProgress() {
+  save = { unlockedLevel: 1, selectedHero: 'naruto', ch2Unlocked: false, shibaiUnlocked: false, sandbox: false };
+  document.getElementById('opt-sandbox').checked = false;
+  persist();
+  alert('Save progress reset!');
+}
+
+/* ===================== FIGHTING ENGINE ===================== */
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const GROUND = 590;
+let p1, p2, projectiles = [], particles = [], shake = 0;
+
+function makeFighter(x, face, cfg, isPlayer) {
+  return {
+    x, y: GROUND, vx: 0, vy: 0, face, isPlayer,
+    hp: cfg.maxHp, maxHp: cfg.maxHp, chakra: 40, maxChakra: 100,
+    color: cfg.color, accent: cfg.accent, name: cfg.name,
+    jutsuName: cfg.jutsu, ultName: cfg.ult,
+    state: 'idle', stateTimer: 0, transformed: false, combo: 0
+  };
+}
+
+function showBanner(title, sub, ms = 1400) {
+  const b = document.getElementById('banner');
+  document.getElementById('banner-title').textContent = title;
+  document.getElementById('banner-sub').textContent = sub || '';
+  b.style.display = 'block';
+  clearTimeout(b._t);
+  b._t = setTimeout(() => { b.style.display = 'none'; }, ms);
+}
+
+function startBattle(idx) {
+  const lv = LEVELS[idx];
+  const hero = HEROES.find(h => h.id === save.selectedHero) || HEROES[0];
+  const diff = parseFloat(document.getElementById('opt-diff').value || '1');
+
+  p1 = makeFighter(260, 1, { maxHp: 100, color: hero.color, accent: hero.accent, name: hero.name.split(' ')[0].toUpperCase(), jutsu: hero.jutsu, ult: hero.ult }, true);
+  p2 = makeFighter(1000, -1, { maxHp: Math.round((100 + idx * 14) * diff), color: lv.bossColor, accent: lv.bossAccent, name: lv.boss.toUpperCase(), jutsu: lv.ult, ult: lv.ult }, false);
+
+  projectiles = []; particles = []; timerVal = 99; timerAcc = 0; shake = 0;
+  document.getElementById('p1-name').textContent = p1.name;
+  document.getElementById('p2-name').textContent = p2.name;
+  document.getElementById('hud-level').textContent = `LEVEL ${lv.id} — ${lv.name.toUpperCase()}`;
+  showScreen(null);
+  gameActive = true;
+  showBanner(`LEVEL ${lv.id}: FIGHT!`, `${p1.name} vs ${p2.name}`, 1600);
+  sfx(300, 0.25, 'sawtooth');
+}
+
+function spawnParticles(x, y, color, count = 12) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14,
+      r: 3 + Math.random() * 5, color, life: 0.4 + Math.random() * 0.35
+    });
+  }
+}
+
+function dealDamage(attacker, target, dmg, pushX = 28) {
+  if (target.state === 'guard') dmg *= 0.25;
+  target.hp = Math.max(0, target.hp - dmg);
+  target.vx = attacker.face * pushX * 0.3;
+  target.state = 'hit'; target.stateTimer = 0.22;
+  attacker.chakra = Math.min(attacker.maxChakra, attacker.chakra + 8);
+  shake = Math.min(18, dmg * 0.7);
+  spawnParticles(target.x, target.y - 75, attacker.accent, 14);
+  sfx(dmg > 14 ? 140 : 240, 0.14, 'square');
+}
+
+function playerAction(act) {
+  if (!gameActive || p1.state === 'hit') return;
+  if (act === 'jump' && p1.y >= GROUND - 2) { p1.vy = -19; sfx(420, 0.1, 'sine'); }
+  if (act === 'punch') {
+    p1.state = 'punch'; p1.stateTimer = 0.2;
+    if (Math.abs(p1.x - p2.x) < 130 && Math.abs(p1.y - p2.y) < 100) dealDamage(p1, p2, p1.transformed ? 9 : 6);
+  }
+  if (act === 'kick') {
+    p1.state = 'kick'; p1.stateTimer = 0.28;
+    if (Math.abs(p1.x - p2.x) < 145 && Math.abs(p1.y - p2.y) < 100) dealDamage(p1, p2, p1.transformed ? 14 : 10, 42);
+  }
+  if (act === 'jutsu' && p1.chakra >= 25) {
+    p1.chakra -= 25; p1.state = 'jutsu'; p1.stateTimer = 0.32;
+    projectiles.push({ x: p1.x + p1.face * 50, y: p1.y - 75, vx: p1.face * 15, r: 24, color: p1.accent, dmg: p1.transformed ? 20 : 15, owner: 'p1' });
+    sfx(680, 0.22, 'sawtooth');
+  }
+  if (act === 'transform' && p1.chakra >= 50 && !p1.transformed) {
+    p1.chakra -= 50; p1.transformed = true;
+    spawnParticles(p1.x, p1.y - 60, p1.accent, 32);
+    showBanner(`${p1.name} TRANSFORMED!`, 'POWER SURGE', 1100);
+    sfx(220, 0.35, 'sawtooth');
+  }
+  if (act === 'ultimate' && p1.chakra >= 80) {
+    p1.chakra = 0; p1.state = 'jutsu'; p1.stateTimer = 0.5;
+    showBanner(p1.ultName.toUpperCase(), `${p1.name} ULTIMATE JUTSU!`, 1300);
+    projectiles.push({ x: p1.x + p1.face * 70, y: p1.y - 80, vx: p1.face * 20, r: 48, color: p1.color, dmg: 38, owner: 'p1' });
+    shake = 20; sfx(120, 0.45, 'sawtooth');
+  }
+}
+
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'a' || e.key === 'ArrowLeft') keys.left = true;
+  if (k === 'd' || e.key === 'ArrowRight') keys.right = true;
+  if (k === 's' || e.key === 'ArrowDown') keys.guard = true;
+  if (k === 'c') keys.charge = true;
+  if (k === 'w' || e.key === 'ArrowUp') playerAction('jump');
+  if (k === 'j') playerAction('punch');
+  if (k === 'k') playerAction('kick');
+  if (k === 'l') playerAction('jutsu');
+  if (k === 't') playerAction('transform');
+  if (k === 'i' || k === ' ') playerAction('ultimate');
+});
+window.addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'a' || e.key === 'ArrowLeft') keys.left = false;
+  if (k === 'd' || e.key === 'ArrowRight') keys.right = false;
+  if (k === 's' || e.key === 'ArrowDown') keys.guard = false;
+  if (k === 'c') keys.charge = false;
+});
+
+function finishBattle(playerWon) {
+  gameActive = false;
+  const lv = LEVELS[currentLevelIdx];
+  const title = document.getElementById('res-title');
+  const sub = document.getElementById('res-sub');
+  const nextBtn = document.getElementById('res-next-btn');
+
+  if (playerWon) {
+    title.textContent = lv.id === 14 ? 'SHIBAI OTSUTSUKI UNLOCKED!' : 'VICTORY!';
+    if (lv.id >= save.unlockedLevel && lv.id < LEVELS.length) save.unlockedLevel = lv.id + 1;
+    if (lv.id === 9) { save.ch2Unlocked = true; sub.textContent = 'CHAPTER 1 COMPLETED! Boruto (Two Blue Vortex) & Chapter 2 Unlocked!'; }
+    else if (lv.id === 13) { sub.textContent = 'THE SHINOBI ERA CONTINUES... Secret Level 14 (Shibai Otsutsuki) Unlocked!'; }
+    else if (lv.id === 14) { save.shibaiUnlocked = true; sub.textContent = 'You defeated the God of Otsutsuki! Equip Shibai in Character Selection.'; }
+    else sub.textContent = `${lv.boss} defeated! Next level unlocked.`;
+    persist();
+    nextBtn.style.display = currentLevelIdx < LEVELS.length - 1 ? 'inline-block' : 'none';
+    sfx(520, 0.35, 'triangle');
+  } else {
+    title.textContent = 'DEFEAT!';
+    sub.textContent = `Defeated by ${lv.boss}. Try again!`;
+    nextBtn.style.display = 'none';
+  }
+  showScreen('result-screen');
+}
+
+function nextLevel() {
+  if (currentLevelIdx < LEVELS.length - 1) { currentLevelIdx++; startBattle(currentLevelIdx); }
+}
+
+/* ===================== UPDATE & RENDER ===================== */
+function updateFighter(f, dt) {
+  f.x += f.vx; f.vx *= 0.82;
+  f.y += f.vy; f.vy += 0.95;
+  if (f.y >= GROUND) { f.y = GROUND; f.vy = 0; }
+  f.x = Math.max(70, Math.min(1210, f.x));
+  if (f.stateTimer > 0) { f.stateTimer -= dt; if (f.stateTimer <= 0) f.state = 'idle'; }
+}
+
+function drawFighter(f) {
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.ellipse(0, 6, 40, 11, 0, 0, Math.PI * 2); ctx.fill();
+  // Chakra Aura
+  if (f.transformed || keys.charge && f.isPlayer) {
+    ctx.strokeStyle = f.accent; ctx.lineWidth = 5;
+    ctx.shadowColor = f.accent; ctx.shadowBlur = 24;
+    ctx.beginPath(); ctx.ellipse(0, -68, 48 + Math.sin(Date.now()/70)*6, 78, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+  ctx.scale(f.face, 1);
+  // Legs
+  ctx.fillStyle = '#1b263b';
+  ctx.fillRect(-18, -44, 13, 44);
+  ctx.fillRect(5, -44, 13, 44);
+  // Torso
+  ctx.fillStyle = f.color;
+  ctx.fillRect(-24, -104, 48, 62);
+  // Head
+  ctx.fillStyle = '#ffe5c4';
+  ctx.beginPath(); ctx.arc(0, -124, 22, 0, Math.PI * 2); ctx.fill();
+  // Headband / Crown
+  ctx.fillStyle = f.accent;
+  ctx.fillRect(-22, -138, 44, 10);
+  // Arm / Attack pose
+  ctx.fillStyle = f.color;
+  const armLen = (f.state === 'punch' || f.state === 'jutsu') ? 54 : 30;
+  ctx.fillRect(10, -96, armLen, 14);
+  if (f.state === 'kick') ctx.fillRect(12, -52, 46, 14);
+  if (f.state === 'guard') {
+    ctx.strokeStyle = '#00f5d4'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(32, -74, 42, -1.1, 1.1); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+let lastTime = 0;
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+  lastTime = ts;
+
+  const lv = LEVELS[currentLevelIdx] || LEVELS[0];
+  // Background
+  const g = ctx.createLinearGradient(0, 0, 0, 720);
+  g.addColorStop(0, lv.bg[0]); g.addColorStop(0.65, lv.bg[1]); g.addColorStop(1, lv.bg[2]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720);
+  // Floor
+  ctx.fillStyle = 'rgba(12,15,24,0.82)'; ctx.fillRect(0, GROUND, 1280, 130);
+  ctx.strokeStyle = lv.bossAccent; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(1280, GROUND); ctx.stroke();
+
+  if (gameActive) {
+    ctx.save();
+    if (shake > 0) { ctx.translate((Math.random()-0.5)*shake, (Math.random()-0.5)*shake); shake *= 0.85; }
+
+    p1.face = p1.x <= p2.x ? 1 : -1;
+    p2.face = -p1.face;
+
+    // Player controls
+    const spd = p1.transformed ? 9 : 6.5;
+    if (keys.left) p1.vx = -spd;
+    if (keys.right) p1.vx = spd;
+    if (keys.guard) p1.state = 'guard';
+    if (keys.charge) { p1.chakra = Math.min(p1.maxChakra, p1.chakra + 28 * dt); }
+
+    // AI Boss
+    const dist = p2.x - p1.x;
+    if (p2.state === 'idle' || p2.state === 'walk') {
+      if (Math.abs(dist) > 125) p2.vx = -Math.sign(dist) * (3.8 + currentLevelIdx * 0.25);
+      else if (Math.random() < 0.04) {
+        p2.state = 'punch'; p2.stateTimer = 0.25;
+        dealDamage(p2, p1, 6 + currentLevelIdx * 0.5);
+      }
+      if (Math.random() < 0.015 && p2.chakra >= 25) {
+        p2.chakra -= 25;
+        projectiles.push({ x: p2.x + p2.face * 50, y: p2.y - 75, vx: p2.face * 13, r: 24, color: p2.accent, dmg: 12 + currentLevelIdx * 0.8, owner: 'p2' });
+      }
+      p2.chakra = Math.min(p2.maxChakra, p2.chakra + 10 * dt);
+    }
+
+    updateFighter(p1, dt); updateFighter(p2, dt);
+
+    // Projectiles
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const pr = projectiles[i];
+      pr.x += pr.vx;
+      const target = pr.owner === 'p1' ? p2 : p1;
+      const attacker = pr.owner === 'p1' ? p1 : p2;
+      if (Math.abs(pr.x - target.x) < pr.r + 28 && Math.abs(pr.y - (target.y - 68)) < pr.r + 48) {
+        dealDamage(attacker, target, pr.dmg, 48);
+        projectiles.splice(i, 1); continue;
+      }
+      if (pr.x < -80 || pr.x > 1360) projectiles.splice(i, 1);
+      else {
+        ctx.fillStyle = pr.color; ctx.shadowColor = pr.color; ctx.shadowBlur = 20;
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    drawFighter(p1); drawFighter(p2);
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx; pt.y += pt.vy; pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+      else { ctx.fillStyle = pt.color; ctx.globalAlpha = pt.life; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1; }
+    }
+    ctx.restore();
+
+    // Timer & HUD
+    timerAcc += dt;
+    if (timerAcc >= 1) { timerAcc = 0; timerVal = Math.max(0, timerVal - 1); }
+    document.getElementById('timer').textContent = timerVal;
+    const p1Pct = Math.round((p1.hp / p1.maxHp) * 100);
+    const p2Pct = Math.round((p2.hp / p2.maxHp) * 100);
+    document.getElementById('p1-hp').style.width = p1Pct + '%';
+    document.getElementById('p2-hp').style.width = p2Pct + '%';
+    document.getElementById('p1-hp-txt').textContent = p1Pct + '%';
+    document.getElementById('p2-hp-txt').textContent = p2Pct + '%';
+    document.getElementById('p1-chakra').style.width = Math.round((p1.chakra / p1.maxChakra) * 100) + '%';
+    document.getElementById('p2-chakra').style.width = Math.round((p2.chakra / p2.maxChakra) * 100) + '%';
+
+    if (p2.hp <= 0) finishBattle(true);
+    else if (p1.hp <= 0 || timerVal <= 0) finishBattle(p1.hp >= p2.hp);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
